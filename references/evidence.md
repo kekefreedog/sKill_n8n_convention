@@ -1,6 +1,6 @@
 # Evidence and examples
 
-These workflows are on the author's n8n instance. They are referenced by name and ID only.
+Real workflows on the author's n8n instance that show the convention in practice. They are **examples only**: the rules in SKILL.md apply to every workflow, whatever its services. They are referenced by name and ID only.
 
 ## Follows the convention
 

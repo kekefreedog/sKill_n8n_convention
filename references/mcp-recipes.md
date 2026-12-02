@@ -62,11 +62,29 @@ Rewire instead of renaming:
   - there are no `$('Config')` references left;
   - Code nodes are identical to the local files (`jq -j ... | diff - file`).
 - If the workflow is active, run `publish_workflow`, then check `activeVersionId == versionId`.
-- Do not `execute_workflow` a workflow that sends email or messages. To test rendering, use a throwaway workflow (fixture Code node → node under test, no Gmail), run it, compare the output, then `archive_workflow` it.
+- Do not `execute_workflow` a workflow that sends email or messages. To test rendering, use a throwaway workflow (fixture Code node → node under test, no sending node), run it, compare the output, then `archive_workflow` it.
 
 ## Gotchas
+
+- **Loops.** For a Loop Over Items (`splitInBatches` v3), output **0 is done** and output **1 is loop**.
+  - Wire `loop (sourceIndex 1) → inner node(s) → Continue Loop X (NoOp) → Loop X`, and `done (sourceIndex 0) → next node`.
+  - Place nodes as described in SKILL.md rule 3b: done up at S−208, loop down, Continue at (L.x+976, S+336).
+  - Downstream, read the accumulated items from the loop's done output with `$('Loop X').all(0)`. `$('<inner node>').all()` returns only the **last** iteration.
+  - An inner node that must run once per item needs `executeOnce` **off**.
+  - Easiest way to apply the layout to a sibling workflow: copy the positions node by node, by name, from the reference workflow (match stickies by their `## title`).
 
 - `update_workflow` is atomic: one failing operation cancels the whole batch.
 - `renameNode` rewrites every expression that references the old name, exactly like a rename in the UI.
 - Setting `errorWorkflow` fails if the target workflow is not enabled for MCP.
 - `\uXXXX` escapes in pushed `jsCode` get decoded into literal characters. Write the characters directly or use `String.fromCharCode`.
+
+## Bulk-patch large Code nodes across many copies
+
+`update_workflow` has no string-replace op, so changing a few lines in a 20k-character Code node across many copies would mean resending the whole body to each one. Instead:
+
+1. Patch one workflow locally first. Apply the replacements to its `get_workflow_details` JSON with a script, and make every anchor throw if it is missing.
+2. Create a throwaway workflow: Manual trigger → `List Targets` (Code: one item per workflow id) → `Get Workflow` (n8n node, workflow/get) → `Patch` (Code, run once for each item, the same replacements) → `Update Workflow` (n8n node, workflow/update, `workflowObject = {{ JSON.stringify($json.workflowObject) }}`, with `{name, nodes, connections, settings}` and only the settings keys the public API accepts).
+3. Run it on one target, deep-compare that target with the expected result (canonical key order), then run it on the rest and compare again.
+4. Archive the helper. A public-API update on an active workflow republishes it, so check `activeVersionId == versionId`.
+
+The helper must never contain a node that sends anything.
