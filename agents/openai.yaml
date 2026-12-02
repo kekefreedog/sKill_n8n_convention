@@ -1,0 +1,3 @@
+interface:
+  display_name: "n8n Convention"
+  short_description: "Organise n8n workflows in colored boxes with In/Out NoOps"

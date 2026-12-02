@@ -1,0 +1,35 @@
+# Exported workflows and execution dumps (may contain credentials, emails, IDs)
+*.workflow.json
+/workflows/
+/exports/
+/executions/
+/tool-results/
+
+# Scratch and generated files
+/tmp/
+/temp/
+/output/
+/outputs/
+*.log
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+
+# Local agent installations and machine settings
+/.agents/
+/.claude/
+.idea/
+.vscode/
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+*~
+*.swp
+*.swo
